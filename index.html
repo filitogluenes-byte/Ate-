@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enes Deva - System Entry</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: #000;
+            color: #0f0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        /* Giriş Butonu */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            z-index: 100;
+            cursor: pointer;
+        }
+
+        #start-btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            color: #0f0;
+            background: transparent;
+            border: 2px solid #0f0;
+            border-radius: 5px;
+            text-shadow: 0 0 5px #0f0;
+            box-shadow: 0 0 10px #0f0 inset;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 2px;
+        }
+
+        #start-btn:hover {
+            background: #0f0;
+            color: #000;
+            box-shadow: 0 0 20px #0f0;
+        }
+
+        /* Sahne 1: Çizgiler ve Enes Deva */
+        #scene1 {
+            display: none;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .line {
+            position: absolute;
+            background: #0f0;
+            box-shadow: 0 0 10px #0f0;
+            height: 2px;
+            width: 0;
+            top: 50%;
+            left: 50%;
+            transform-origin: center;
+            opacity: 1;
+        }
+
+        #enes-deva-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 20px #0f0, 0 0 40px #0f0, 0 0 60px #0f0;
+            opacity: 0;
+            text-align: center;
+            white-space: nowrap;
+            letter-spacing: 5px;
+        }
+
+        @media (max-width: 600px) {
+            #enes-deva-text { font-size: 2.2rem; letter-spacing: 2px; }
+            #hacker-text { font-size: 1.8rem !important; }
+        }
+
+        /* Sahne 2: Hacker Dünyası ve Alevler */
+        #scene2 {
+            display: none;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #hacker-text {
+            font-size: 3rem;
+            color: #ff3300;
+            text-align: center;
+            text-transform: uppercase;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ff0000, 0 0 20px #ff8800, 0 0 40px #ffcc00;
+            opacity: 0;
+            z-index: 11;
+            letter-spacing: 3px;
+        }
+
+        /* Alev Efekti Canvas */
+        #fireCanvas {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            z-index: 5;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" onclick="startSequence()">
+        <button id="start-btn">SİSTEMİ BAŞLAT</button>
+    </div>
+
+    <div id="scene1">
+        <div id="lines-container"></div>
+        <div id="enes-deva-text">ENES DEVA</div>
+    </div>
+
+    <div id="scene2">
+        <canvas id="fireCanvas"></canvas>
+        <div id="hacker-text">Hacker Dünyasına<br>Hoşgeldiniz</div>
+    </div>
+
+    <script>
+        let audioCtx;
+
+        // --- SES ÜRETİM MOTORU (Web Audio API) ---
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 1. Ses: Lazer/Siber Geçiş (Çizgiler çıkarken)
+        function playSciFiSweep() {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.type = 'square';
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            // Frekansın aniden yükselmesi (Geçiş efekti)
+            osc.frequency.setValueAtTime(50, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1500, audioCtx.currentTime + 1.2);
+            
+            // Sesin açılıp kısılması
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.1);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.2);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 1.2);
+        }
+
+        // 2. Ses: Patlama ve Bass Efekti (Alevler çıkarken)
+        function playExplosion() {
+            // Bass Drop
+            const osc = audioCtx.createOscillator();
+            const gainOsc = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.connect(gainOsc);
+            gainOsc.connect(audioCtx.destination);
+            
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 2);
+            gainOsc.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gainOsc.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 2);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 2);
+
+            // Patlama hışırtısı (White Noise)
+            const bufferSize = audioCtx.sampleRate * 2; 
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            
+            const noiseFilter = audioCtx.createBiquadFilter();
+            noiseFilter.type = 'lowpass';
+            noiseFilter.frequency.value = 1000;
+            
+            const noiseGain = audioCtx.createGain();
+            
+            noise.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            
+            noiseGain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 2);
+            
+            noise.start(audioCtx.currentTime);
+        }
+
+        // --- ANİMASYON VE SAHNE KONTROLÜ ---
+        function startSequence() {
+            initAudio(); // Ses motorunu başlat
+            
+            // Başlangıç ekranını gizle
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('scene1').style.display = 'block';
+            
+            playSciFiSweep(); // İlk sesi çal
+            createLines();
+        }
+
+        function createLines() {
+            const container = document.getElementById('lines-container');
+            const linesCount = 10;
+            
+            for (let i = 0; i < linesCount; i++) {
+                let line = document.createElement('div');
+                line.className = 'line';
+                // Çizgileri farklı açılarla merkeze yönlendir
+                let angle = (360 / linesCount) * i;
+                line.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+                container.appendChild(line);
+
+                // Çizgi uzama animasyonu
+                setTimeout(() => {
+                    line.style.transition = 'all 1s cubic-bezier(0.1, 0.8, 0.1, 1)';
+                    line.style.width = '150vw'; 
+                }, 100);
+
+                // Çizgilerin kaybolması
+                setTimeout(() => {
+                    line.style.opacity = '0';
+                }, 1200);
+            }
+
+            // Çizgiler birleşince ENES DEVA yazısı çıksın
+            setTimeout(() => {
+                let text = document.getElementById('enes-deva-text');
+                text.style.transition = 'all 1.5s ease-out';
+                text.style.opacity = '1';
+                text.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 1000);
+
+            // 4 Saniye sonra Sahne 2'ye geçiş
+            setTimeout(transitionToScene2, 4000);
+        }
+
+        function transitionToScene2() {
+            document.getElementById('scene1').style.opacity = '0';
+            document.getElementById('scene1').style.transition = 'opacity 0.5s';
+            
+            setTimeout(() => {
+                document.getElementById('scene1').style.display = 'none';
+                let scene2 = document.getElementById('scene2');
+                scene2.style.display = 'flex';
+                
+                playExplosion(); // İkinci sesi (Patlama/Alev) çal
+
+                let hackerText = document.getElementById('hacker-text');
+                hackerText.style.transition = 'opacity 2s ease-in, transform 2s ease-in';
+                hackerText.style.opacity = '1';
+                hackerText.style.transform = 'scale(1.1)';
+
+                startFire();
+            }, 500);
+        }
+
+        // --- Alev Animasyonu (Canvas HTML5) ---
+        function startFire() {
+            const canvas = document.getElementById('fireCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight * 0.6;
+
+            let particles = [];
+            const particleCount = 200; // Alev yoğunluğu
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = canvas.height + Math.random() * 20;
+                    this.size = Math.random() * 25 + 10;
+                    this.speedY = Math.random() * 4 + 2;
+                    this.color = `rgba(255, ${Math.random() * 80 + 30}, 0, ${Math.random() * 0.6 + 0.4})`;
+                }
+                update() {
+                    this.y -= this.speedY;
+                    this.size -= 0.3; // Yükseldikçe küçül
+                    this.x += (Math.random() - 0.5) * 2; // Sağa sola hafif dalgalanma
+
+                    if (this.size <= 0.2) {
+                        this.y = canvas.height + 10;
+                        this.x = Math.random() * canvas.width;
+                        this.size = Math.random() * 25 + 10;
+                    }
+                }
+                draw() {
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+
+            function animateFire() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                requestAnimationFrame(animateFire);
+            }
+            animateFire();
+
+            // Ekran boyutu değişirse alevi güncelle
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight * 0.6;
+            });
+        }
+    </script>
+</body>
+</html>
